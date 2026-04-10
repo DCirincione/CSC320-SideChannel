@@ -11,9 +11,6 @@ Output:
   - Terminal printout
   - sidechannel_results.txt  (full text log)
   - sidechannel_results.png  (chart)
-
-Run with:
-  /opt/anaconda3/bin/python3 sidechannel_poc.py
 """
 
 import time
@@ -29,9 +26,7 @@ WARMUP  = 20
 OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'outputs')
 
 
-# ─────────────────────────────────────────────────────────────
 # TEE: print to terminal AND collect lines for file output
-# ─────────────────────────────────────────────────────────────
 _log_lines = []
 
 def log(msg=''):
@@ -49,9 +44,7 @@ def save_log():
     print(f'✓ Log  saved → {path}')
 
 
-# ─────────────────────────────────────────────────────────────
 # SECTION 1 — AES TIMING DEMO
-# ─────────────────────────────────────────────────────────────
 # Paper Section 3.1: AES leaks via cache-dependent lookup tables.
 # "Cache-cold" inputs (high bytes) trigger the secret-dependent branch
 # more often, producing a measurable timing gap vs "cache-warm" inputs.
@@ -132,9 +125,7 @@ def run_aes_demo():
     }
 
 
-# ─────────────────────────────────────────────────────────────
 # SECTION 2 — RSA TIMING DEMO
-# ─────────────────────────────────────────────────────────────
 # Paper Section 3.2 / Kocher citation: square-and-multiply modular
 # exponentiation leaks key bits because the number of multiplications
 # depends on the Hamming weight of the exponent (private key).
@@ -226,9 +217,8 @@ def run_rsa_demo():
     }
 
 
-# ─────────────────────────────────────────────────────────────
-# SECTION 3 — PLOT
-# ─────────────────────────────────────────────────────────────
+#SECTION 3 — PLOT
+
 
 def plot_results(aes_data, rsa_data):
     fig = plt.figure(figsize=(16, 10), facecolor='#0d1117')
@@ -251,7 +241,7 @@ def plot_results(aes_data, rsa_data):
         ax.yaxis.label.set_color('white')
         ax.spines[:].set_color('#444')
 
-    # ── AES violin ───────────────────────────────────────────
+    #AES violin
     ax1 = fig.add_subplot(gs[0, :2])
     style_ax(ax1, 'AES: Cache-Cold vs. Cache-Warm Timing Distribution')
     for data, positions, alpha in [
@@ -275,7 +265,7 @@ def plot_results(aes_data, rsa_data):
     ax1.text(1.5, ylim[0] + 60, '<- VULNERABLE', color=VULN_COLOR, fontsize=8)
     ax1.text(4.2, ylim[0] + 60, '<- MITIGATED',  color=MIT_COLOR,  fontsize=8)
 
-    # ── AES gap bar ──────────────────────────────────────────
+    #AES gap bar
     ax2 = fig.add_subplot(gs[0, 2])
     style_ax(ax2, 'AES Observable Gap')
     bars = ax2.bar(['Vulnerable', 'Constant-Time'],
@@ -290,7 +280,7 @@ def plot_results(aes_data, rsa_data):
              color=MIT_COLOR, fontsize=11, fontweight='bold',
              transform=ax2.get_xaxis_transform())
 
-    # ── RSA violin ───────────────────────────────────────────
+    #RSA violin
     ax3 = fig.add_subplot(gs[1, :2])
     style_ax(ax3, 'RSA: Key-Dependent Timing Leakage (Square-and-Multiply vs. Built-in pow)')
     for data, positions, alpha in [
@@ -315,7 +305,7 @@ def plot_results(aes_data, rsa_data):
     ax3.text(1.5, ylim[0] + 60, '<- VULNERABLE', color=VULN_COLOR, fontsize=8)
     ax3.text(4.2, ylim[0] + 60, '<- MITIGATED',  color=MIT_COLOR,  fontsize=8)
 
-    # ── RSA gap bar ──────────────────────────────────────────
+    # RSA gap bar
     ax4 = fig.add_subplot(gs[1, 2])
     style_ax(ax4, 'RSA Observable Gap')
     bars2 = ax4.bar(['Vulnerable', 'Built-in pow()'],
@@ -330,9 +320,8 @@ def plot_results(aes_data, rsa_data):
              color=MIT_COLOR, fontsize=11, fontweight='bold',
              transform=ax4.get_xaxis_transform())
 
-# ─────────────────────────────────────────────────────────────
 # MAIN
-# ─────────────────────────────────────────────────────────────
+
 if __name__ == '__main__':
     log('CSC320 Side-Channel PoC  |  AES + RSA  |  macOS')
     log(f'Timestamp : {datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")}')
