@@ -1,5 +1,5 @@
 CSC320 Side-Channel PoC  |  AES + RSA  |  macOS
-Timestamp : 2026-04-09 16:15:00
+Timestamp : 2026-04-09 15:49:15
 Samples   : 300  |  Warmup: 20
 Python    : 3.13.5
 
@@ -9,14 +9,14 @@ AES SIDE-CHANNEL DEMO
 Paper claim: AES leaks via cache-dependent lookup table access.
 Attacker observes timing difference between input classes.
 
-[VULNERABLE]    Cache-cold median :     5125 ns
-[VULNERABLE]    Cache-warm median :     4959 ns
-[VULNERABLE]    Observable gap    :      166 ns  <- attacker measures this
+[VULNERABLE]    Cache-cold median :     5166 ns
+[VULNERABLE]    Cache-warm median :     4958 ns
+[VULNERABLE]    Observable gap    :      208 ns  <- attacker measures this
 
-[CONSTANT-TIME] Cache-cold median :     4083 ns
-[CONSTANT-TIME] Cache-warm median :     4042 ns
-[CONSTANT-TIME] Observable gap    :       41 ns  <- gap eliminated
-                Gap reduction     :    75.3 %
+[CONSTANT-TIME] Cache-cold median :     4042 ns
+[CONSTANT-TIME] Cache-warm median :     4041 ns
+[CONSTANT-TIME] Observable gap    :        1 ns  <- gap eliminated
+                Gap reduction     :    99.5 %
 
 ============================================================
 RSA TIMING SIDE-CHANNEL DEMO
@@ -24,25 +24,25 @@ RSA TIMING SIDE-CHANNEL DEMO
 Paper claim: RSA modular exponentiation leaks key bits via timing.
 Kocher (cited in paper): attackers measure time to factor RSA keys.
 
-[VULNERABLE]    Heavy-key median  :       9812 ns
-[VULNERABLE]    Light-key median  :       6166 ns
-[VULNERABLE]    Observable gap    :       3646 ns  <- attacker measures this
+[VULNERABLE]    Heavy-key median  :       9917 ns
+[VULNERABLE]    Light-key median  :       6209 ns
+[VULNERABLE]    Observable gap    :       3708 ns  <- attacker measures this
 
-[CONSTANT-TIME] Heavy-key median  :       6250 ns
-[CONSTANT-TIME] Light-key median  :       3625 ns
-[CONSTANT-TIME] Observable gap    :       2625 ns  <- gap reduced
-                Gap reduction     :      28.0 %
+[CONSTANT-TIME] Heavy-key median  :       6334 ns
+[CONSTANT-TIME] Light-key median  :       3667 ns
+[CONSTANT-TIME] Observable gap    :       2667 ns  <- gap reduced
+                Gap reduction     :      28.1 %
 
 ============================================================
 SUMMARY — Paper Argument Validation
 ============================================================
-  AES  timing gap (vulnerable)    :      166 ns
-  AES  timing gap (constant-time) :       41 ns
-  AES  gap reduction              :    75.3 %
+  AES  timing gap (vulnerable)    :      208 ns
+  AES  timing gap (constant-time) :        1 ns
+  AES  gap reduction              :    99.5 %
 
-  RSA  timing gap (vulnerable)    :     3646 ns
-  RSA  timing gap (built-in pow)  :     2625 ns
-  RSA  gap reduction              :    28.0 %
+  RSA  timing gap (vulnerable)    :     3708 ns
+  RSA  timing gap (built-in pow)  :     2667 ns
+  RSA  gap reduction              :    28.1 %
 
   Results interpretation:
   - Vulnerable AES shows measurable cache-timing gap (Section 3.1)
