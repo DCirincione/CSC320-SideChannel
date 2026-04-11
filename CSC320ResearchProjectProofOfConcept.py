@@ -26,7 +26,7 @@ WARMUP  = 20
 OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'outputs')
 
 
-# TEE: print to terminal AND collect lines for file output
+#TEE: print to terminal AND collect lines for file output
 _log_lines = []
 
 def log(msg=''):
@@ -44,11 +44,11 @@ def save_log():
     print(f'✓ Log  saved → {path}')
 
 
-# SECTION 1 — AES TIMING DEMO
-# Paper Section 3.1: AES leaks via cache-dependent lookup tables.
-# "Cache-cold" inputs (high bytes) trigger the secret-dependent branch
-# more often, producing a measurable timing gap vs "cache-warm" inputs.
-# Constant-time AES via hardware AES-NI (OpenSSL) removes this gap.
+#SECTION 1 — AES TIMING DEMO
+#Paper Section 3.1: AES leaks via cache-dependent lookup tables.
+#"Cache-cold" inputs (high bytes) trigger the secret-dependent branch
+#more often, producing a measurable timing gap vs "cache-warm" inputs.
+#Constant-time AES via hardware AES-NI (OpenSSL) removes this gap.
 
 def aes_encrypt_vulnerable(key: bytes, plaintext: bytes) -> float:
     SBOX = [
@@ -60,11 +60,11 @@ def aes_encrypt_vulnerable(key: bytes, plaintext: bytes) -> float:
     for byte in plaintext:
         idx = byte % len(SBOX)
         result ^= SBOX[idx]
-        if byte > 128:            # secret-dependent branch — leakage point
+        if byte > 128:            #secret-dependent branch — leakage point
             result ^= 0xFF
     cipher = Cipher(algorithms.AES(key), modes.ECB(), backend=default_backend())
     enc = cipher.encryptor()
-    enc.update(plaintext) + enc.finalize()
+    _ = enc.update(plaintext) + enc.finalize()
     end = time.perf_counter_ns()
     return end - start
 
@@ -73,7 +73,7 @@ def aes_encrypt_constant_time(key: bytes, plaintext: bytes) -> float:
     start = time.perf_counter_ns()
     cipher = Cipher(algorithms.AES(key), modes.ECB(), backend=default_backend())
     enc = cipher.encryptor()
-    enc.update(plaintext) + enc.finalize()
+    _ = enc.update(plaintext) + enc.finalize()
     end = time.perf_counter_ns()
     return end - start
 
@@ -125,15 +125,15 @@ def run_aes_demo():
     }
 
 
-# SECTION 2 — RSA TIMING DEMO
-# Paper Section 3.2 / Kocher citation: square-and-multiply modular
-# exponentiation leaks key bits because the number of multiplications
-# depends on the Hamming weight of the exponent (private key).
+#SECTION 2 — RSA TIMING DEMO
+#Paper Section 3.2 / Kocher citation: square-and-multiply modular
+#exponentiation leaks key bits because the number of multiplications
+#depends on the Hamming weight of the exponent (private key).
 #
-# Mitigation: Python's built-in pow(base, exp, mod) uses a
-# constant-time exponentiation algorithm internally (Montgomery
-# ladder / fixed-window), so timing no longer correlates with
-# the exponent's bit pattern.
+#Mitigation: Python's built-in pow(base, exp, mod) uses a
+#constant-time exponentiation algorithm internally (Montgomery
+#ladder / fixed-window), so timing no longer correlates with
+#the exponent's bit pattern.
 
 def rsa_square_and_multiply(base: int, exp: int, mod: int) -> tuple:
     """
@@ -145,7 +145,7 @@ def rsa_square_and_multiply(base: int, exp: int, mod: int) -> tuple:
     b = base % mod
     e = exp
     while e > 0:
-        if e % 2 == 1:            # secret-dependent branch — KEY LEAKAGE POINT
+        if e % 2 == 1:            #secret-dependent branch — KEY LEAKAGE POINT
             result = (result * b) % mod
         e >>= 1
         b = (b * b) % mod
@@ -174,8 +174,8 @@ def run_rsa_demo():
     log()
 
     mod       = 0xFFFFFFFFFFFFFFC5
-    heavy_exp = 0xFFFFFFFF           # all 1-bits → max multiplications → SLOW
-    light_exp = 0x80000001           # few 1-bits → min multiplications → FAST
+    heavy_exp = 0xFFFFFFFF           #all 1-bits → max multiplications → SLOW
+    light_exp = 0x80000001           #few 1-bits → min multiplications → FAST
     base      = 0x123456789
 
     heavy_times, light_times, ct_heavy_times, ct_light_times = [], [], [], []
@@ -217,110 +217,7 @@ def run_rsa_demo():
     }
 
 
-#SECTION 3 — PLOT
-
-
-def plot_results(aes_data, rsa_data):
-    fig = plt.figure(figsize=(16, 10), facecolor='#0d1117')
-    fig.suptitle(
-        'Side-Channel Timing Leakage: AES & RSA\nVulnerable vs. Mitigated Implementations',
-        color='white', fontsize=15, fontweight='bold', y=0.98
-    )
-
-    gs = gridspec.GridSpec(2, 3, figure=fig, hspace=0.45, wspace=0.35)
-
-    VULN_COLOR = '#ff4444'
-    MIT_COLOR  = '#44cc88'
-    COLD_COLOR = '#ff8800'
-    WARM_COLOR = '#4488ff'
-
-    def style_ax(ax, title):
-        ax.set_facecolor('#161b22')
-        ax.set_title(title, color='white', pad=8)
-        ax.tick_params(colors='white')
-        ax.yaxis.label.set_color('white')
-        ax.spines[:].set_color('#444')
-
-    #AES violin
-    ax1 = fig.add_subplot(gs[0, :2])
-    style_ax(ax1, 'AES: Cache-Cold vs. Cache-Warm Timing Distribution')
-    for data, positions, alpha in [
-        ([aes_data['cold'], aes_data['warm']], [1, 2], 0.75),
-        ([aes_data['ct_cold'], aes_data['ct_warm']], [4, 5], 0.4),
-    ]:
-        parts = ax1.violinplot(data, positions=positions, showmedians=True)
-        for i, pc in enumerate(parts['bodies']):
-            pc.set_facecolor([COLD_COLOR, WARM_COLOR][i])
-            pc.set_alpha(alpha)
-        parts['cmedians'].set_color('white')
-    ax1.axvline(3, color='#444', linestyle='--', linewidth=1)
-    ax1.set_xticks([1, 2, 4, 5])
-    ax1.set_xticklabels(['Cold\n(Vuln)', 'Warm\n(Vuln)', 'Cold\n(CT)', 'Warm\n(CT)'], color='white')
-    ax1.set_ylabel('Time (ns)', color='white')
-    ylim = ax1.get_ylim()
-    ax1.text(1.5, ylim[1] - (ylim[1]-ylim[0])*0.06,
-             f'Gap: {aes_data["gap_vuln"]:.0f} ns', color=VULN_COLOR, ha='center', fontsize=9, fontweight='bold')
-    ax1.text(4.5, ylim[1] - (ylim[1]-ylim[0])*0.06,
-             f'Gap: {aes_data["gap_ct"]:.0f} ns', color=MIT_COLOR, ha='center', fontsize=9, fontweight='bold')
-    ax1.text(1.5, ylim[0] + 60, '<- VULNERABLE', color=VULN_COLOR, fontsize=8)
-    ax1.text(4.2, ylim[0] + 60, '<- MITIGATED',  color=MIT_COLOR,  fontsize=8)
-
-    #AES gap bar
-    ax2 = fig.add_subplot(gs[0, 2])
-    style_ax(ax2, 'AES Observable Gap')
-    bars = ax2.bar(['Vulnerable', 'Constant-Time'],
-                   [aes_data['gap_vuln'], aes_data['gap_ct']],
-                   color=[VULN_COLOR, MIT_COLOR], edgecolor='white', linewidth=0.5)
-    ax2.set_ylabel('Timing Gap (ns)', color='white')
-    for bar, val in zip(bars, [aes_data['gap_vuln'], aes_data['gap_ct']]):
-        ax2.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 2,
-                 f'{val:.0f} ns', ha='center', color='white', fontsize=9)
-    ax2.text(0.5, ax2.get_ylim()[1] * 0.55,
-             f'{aes_data["reduction"]:.1f}%\nreduction', ha='center',
-             color=MIT_COLOR, fontsize=11, fontweight='bold',
-             transform=ax2.get_xaxis_transform())
-
-    #RSA violin
-    ax3 = fig.add_subplot(gs[1, :2])
-    style_ax(ax3, 'RSA: Key-Dependent Timing Leakage (Square-and-Multiply vs. Built-in pow)')
-    for data, positions, alpha in [
-        ([rsa_data['heavy'], rsa_data['light']], [1, 2], 0.75),
-        ([rsa_data['ct_heavy'], rsa_data['ct_light']], [4, 5], 0.4),
-    ]:
-        parts = ax3.violinplot(data, positions=positions, showmedians=True)
-        for i, pc in enumerate(parts['bodies']):
-            pc.set_facecolor([COLD_COLOR, WARM_COLOR][i])
-            pc.set_alpha(alpha)
-        parts['cmedians'].set_color('white')
-    ax3.axvline(3, color='#444', linestyle='--', linewidth=1)
-    ax3.set_xticks([1, 2, 4, 5])
-    ax3.set_xticklabels(['Heavy Key\n(Vuln)', 'Light Key\n(Vuln)',
-                         'Heavy Key\n(CT pow)', 'Light Key\n(CT pow)'], color='white')
-    ax3.set_ylabel('Time (ns)', color='white')
-    ylim = ax3.get_ylim()
-    ax3.text(1.5, ylim[1] - (ylim[1]-ylim[0])*0.06,
-             f'Gap: {rsa_data["gap_vuln"]:.0f} ns', color=VULN_COLOR, ha='center', fontsize=9, fontweight='bold')
-    ax3.text(4.5, ylim[1] - (ylim[1]-ylim[0])*0.06,
-             f'Gap: {rsa_data["gap_ct"]:.0f} ns', color=MIT_COLOR, ha='center', fontsize=9, fontweight='bold')
-    ax3.text(1.5, ylim[0] + 60, '<- VULNERABLE', color=VULN_COLOR, fontsize=8)
-    ax3.text(4.2, ylim[0] + 60, '<- MITIGATED',  color=MIT_COLOR,  fontsize=8)
-
-    # RSA gap bar
-    ax4 = fig.add_subplot(gs[1, 2])
-    style_ax(ax4, 'RSA Observable Gap')
-    bars2 = ax4.bar(['Vulnerable', 'Built-in pow()'],
-                    [rsa_data['gap_vuln'], rsa_data['gap_ct']],
-                    color=[VULN_COLOR, MIT_COLOR], edgecolor='white', linewidth=0.5)
-    ax4.set_ylabel('Timing Gap (ns)', color='white')
-    for bar, val in zip(bars2, [rsa_data['gap_vuln'], rsa_data['gap_ct']]):
-        ax4.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 2,
-                 f'{val:.0f} ns', ha='center', color='white', fontsize=9)
-    ax4.text(0.5, ax4.get_ylim()[1] * 0.55,
-             f'{rsa_data["reduction"]:.1f}%\nreduction', ha='center',
-             color=MIT_COLOR, fontsize=11, fontweight='bold',
-             transform=ax4.get_xaxis_transform())
-
-# MAIN
+#MAIN
 
 if __name__ == '__main__':
     log('CSC320 Side-Channel PoC  |  AES + RSA  |  macOS')
